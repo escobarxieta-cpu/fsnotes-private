@@ -2,9 +2,11 @@ name: iOS build
 
 on:
   push:
-    branches: [master]
+    branches:
+      - master
   pull_request:
-    branches: [master]
+    branches:
+      - master
   workflow_dispatch:
 
 permissions:
@@ -12,21 +14,37 @@ permissions:
 
 jobs:
   build-ios:
-    name: Build iOS simulator
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Build unsigned iOS Simulator app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace FSNotes.xcworkspace \
+            -scheme "FSNotes iOS" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
 
-      - name: Build iOS app
-        run: >-
-          xcodebuild
-          -workspace FSNotes.xcworkspace
-          -scheme "FSNotes iOS"
-          -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
-          CODE_SIGNING_ALLOWED=NO
-          build
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/FSNotes iOS.app"
+          test -d "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/FSNotes-unsigned.ipa"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FSNotes-unsigned-IPA
+          path: ${{ runner.temp }}/FSNotes-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
