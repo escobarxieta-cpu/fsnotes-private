@@ -19,15 +19,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Build unsigned iOS Simulator app
+      - name: Build unsigned iOS device app
         run: |
           set -o pipefail
           xcodebuild \
             -workspace FSNotes.xcworkspace \
             -scheme "FSNotes iOS" \
             -configuration Release \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
@@ -35,7 +35,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/FSNotes iOS.app"
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/FSNotes iOS.app"
           test -d "$APP"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
